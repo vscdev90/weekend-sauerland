@@ -4,246 +4,2188 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Weekend Sauerland · 12–14 juni 2026</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    /* ── Reset & Base ─────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green-dark:  #2d5016;
+      --green:       #3d6b1f;
+      --green-light: #eef5e6;
+      --amber:       #e8a000;
+      --amber-light: #fdf6e3;
+      --cream:       #faf7f0;
+      --text:        #1a1a2e;
+      --text-muted:  #5a6072;
+      --white:       #ffffff;
+      --radius:      12px;
+      --shadow:      0 4px 24px rgba(0,0,0,.10);
+      --shadow-lg:   0 8px 40px rgba(0,0,0,.16);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: var(--cream);
+      line-height: 1.6;
+    }
+
+    h1, h2, h3 { font-family: Georgia, serif; }
+
+    /* ── Layout ───────────────────────────────────── */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    .section {
+      padding: 4rem 0;
+    }
+
+    .section--alt {
+      background: var(--green-light);
+    }
+
+    .section-title {
+      font-family: Georgia, serif;
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      font-weight: 700;
+      color: var(--green-dark);
+      margin-bottom: 2rem;
+      position: relative;
+      padding-bottom: .65rem;
+    }
+
+    .section-title::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 3rem; height: 4px;
+      background: var(--amber);
+      border-radius: 2px;
+    }
+
+    /* ══════════════════════════════════════════════
+       1. HEADER
+    ══════════════════════════════════════════════ */
+    .header {
+      background: linear-gradient(160deg, #1a3008 0%, #2d5016 45%, #3d6b1f 100%);
+      color: #fff;
+      text-align: center;
+      padding: 5rem 1.5rem 4rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 60% at 20% 90%, rgba(61,107,31,.4) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 70% at 80% 10%, rgba(45,80,22,.5) 0%, transparent 60%);
+    }
+
+    .header-inner { position: relative; z-index: 1; }
+
+    .header-flag {
+      font-size: 3rem;
+      display: block;
+      margin-bottom: 1rem;
+    }
+
+    .header h1 {
+      font-size: clamp(3rem, 10vw, 6rem);
+      font-weight: 700;
+      letter-spacing: -.02em;
+      line-height: 1;
+      text-shadow: 0 4px 20px rgba(0,0,0,.4);
+      margin-bottom: 1rem;
+    }
+
+    .header-subtitle {
+      font-size: clamp(1rem, 2.5vw, 1.3rem);
+      color: rgba(255,255,255,.85);
+      font-weight: 300;
+      letter-spacing: .04em;
+      margin-bottom: 1.5rem;
+    }
+
+    .header-hotel {
+      display: inline-block;
+      background: rgba(232,160,0,.25);
+      border: 1px solid rgba(232,160,0,.5);
+      color: #ffd066;
+      padding: .4rem 1.2rem;
+      border-radius: 100px;
+      font-size: .9rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+    }
+
+    /* ══════════════════════════════════════════════
+       2. LIVE STATUS BANNER
+    ══════════════════════════════════════════════ */
+    .status-banner {
+      padding: 1.1rem 1.5rem;
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: .01em;
+      transition: background .4s;
+    }
+
+    .status-banner.before  { background: #6b7280; color: #fff; }
+    .status-banner.day1    { background: var(--amber); color: #1a1a2e; }
+    .status-banner.day2    { background: #16a34a; color: #fff; }
+    .status-banner.day3    { background: var(--green); color: #fff; }
+    .status-banner.after   { background: #374151; color: #ccc; }
+
+    /* ══════════════════════════════════════════════
+       3. COUNTDOWN / CALENDAR
+    ══════════════════════════════════════════════ */
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media(max-width:600px){ .countdown-grid { grid-template-columns: 1fr; } }
+
+    .cal-card, .countdown-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.5rem;
+    }
+
+    .cal-card h3, .countdown-card h3 {
+      font-family: Georgia, serif;
+      color: var(--green-dark);
+      margin-bottom: 1rem;
+      font-size: 1.1rem;
+    }
+
+    .cal-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .9rem;
+    }
+
+    .cal-table th {
+      color: var(--text-muted);
+      font-size: .75rem;
+      font-weight: 600;
+      padding: .3rem 0;
+      text-align: center;
+    }
+
+    .cal-table td {
+      text-align: center;
+      padding: .4rem .2rem;
+      border-radius: 6px;
+      cursor: default;
+      font-size: .9rem;
+    }
+
+    .cal-table td.trip-day {
+      background: var(--green-dark);
+      color: #fff;
+      font-weight: 700;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+    }
+
+    .cal-table td.today-cell {
+      background: var(--amber);
+      color: #fff;
+      font-weight: 700;
+      border-radius: 50%;
+    }
+
+    .cal-table td.trip-day.today-cell {
+      background: #e8a000;
+      box-shadow: 0 0 0 3px #2d5016;
+    }
+
+    .cal-table td.other-month {
+      color: #ccc;
+    }
+
+    .countdown-number {
+      font-size: 4rem;
+      font-weight: 700;
+      font-family: Georgia, serif;
+      color: var(--green-dark);
+      line-height: 1;
+      margin: .5rem 0;
+    }
+
+    .countdown-label {
+      color: var(--text-muted);
+      font-size: .95rem;
+    }
+
+    .countdown-sub {
+      font-size: .85rem;
+      color: var(--green);
+      margin-top: .75rem;
+      font-weight: 600;
+    }
+
+    /* ══════════════════════════════════════════════
+       4. VERTICAL TIMELINE
+    ══════════════════════════════════════════════ */
+    .vtimeline {
+      position: relative;
+      padding-left: 2.5rem;
+    }
+
+    .vtimeline::before {
+      content: '';
+      position: absolute;
+      left: .9rem;
+      top: 0; bottom: 0;
+      width: 3px;
+      background: linear-gradient(to bottom, var(--amber), var(--green-dark));
+      border-radius: 3px;
+    }
+
+    .vtimeline-stop {
+      position: relative;
+      margin-bottom: 2.5rem;
+    }
+
+    .vtimeline-stop:last-child { margin-bottom: 0; }
+
+    .vtimeline-dot {
+      position: absolute;
+      left: -2.4rem;
+      top: .3rem;
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: 50%;
+      background: var(--green-dark);
+      border: 3px solid var(--amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .65rem;
+      z-index: 1;
+    }
+
+    .vtimeline-content {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.25rem 1.5rem;
+    }
+
+    .vtimeline-date {
+      font-size: .8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--amber);
+      margin-bottom: .3rem;
+    }
+
+    .vtimeline-content h3 {
+      font-family: Georgia, serif;
+      font-size: 1.2rem;
+      color: var(--green-dark);
+      margin-bottom: .5rem;
+    }
+
+    .vtimeline-content p {
+      font-size: .9rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* ══════════════════════════════════════════════
+       5. DAILY AGENDA (ACCORDION)
+    ══════════════════════════════════════════════ */
+    .accordion-item {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+
+    .accordion-header {
+      width: 100%;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 1.1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      background: var(--green-dark);
+      color: #fff;
+      text-align: left;
+    }
+
+    .accordion-header:hover { background: var(--green); }
+
+    .accordion-title {
+      font-family: Georgia, serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .accordion-icon {
+      font-size: 1.2rem;
+      flex-shrink: 0;
+      transition: transform .3s;
+    }
+
+    .accordion-header.open .accordion-icon {
+      transform: rotate(90deg);
+    }
+
+    .accordion-body {
+      display: none;
+      padding: 0;
+    }
+
+    .accordion-body.open {
+      display: block;
+    }
+
+    .agenda-event {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: .75rem;
+      padding: .9rem 1.5rem;
+      border-bottom: 1px solid #f0ede6;
+      align-items: start;
+    }
+
+    .agenda-event:last-child { border-bottom: none; }
+
+    .agenda-time {
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--green);
+      padding-top: .1rem;
+    }
+
+    .agenda-event.highlight .agenda-time { color: var(--amber); }
+    .agenda-event.highlight { background: #fffbf0; }
+
+    .agenda-desc h4 {
+      font-size: .95rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: .2rem;
+    }
+
+    .agenda-desc p {
+      font-size: .85rem;
+      color: var(--text-muted);
+    }
+
+    @media(max-width:500px){
+      .agenda-event { grid-template-columns: 1fr; gap: .2rem; }
+    }
+
+    /* ══════════════════════════════════════════════
+       6. GEZELSCHAP
+    ══════════════════════════════════════════════ */
+    .crew-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .crew-chip {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      background: var(--white);
+      border-radius: 100px;
+      box-shadow: var(--shadow);
+      padding: .6rem 1.2rem .6rem .7rem;
+      font-weight: 600;
+      font-size: .95rem;
+      transition: transform .15s, box-shadow .15s;
+    }
+
+    .crew-chip:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .crew-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: .85rem;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .crew-chip--dog {
+      background: #fff8ee;
+      border: 2px solid var(--amber);
+      color: #7a4f00;
+    }
+
+    .crew-chip--dog .crew-avatar {
+      background: #f0e0c0;
+      font-size: 1.1rem;
+    }
+
+    /* ══════════════════════════════════════════════
+       7. DESTINATION CARD
+    ══════════════════════════════════════════════ */
+    .dest-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .dest-card-header {
+      background: linear-gradient(135deg, var(--green-dark), var(--green));
+      color: #fff;
+      padding: 2rem;
+      position: relative;
+    }
+
+    .dest-card-header h2 {
+      font-family: Georgia, serif;
+      font-size: 1.6rem;
+      margin-bottom: .3rem;
+    }
+
+    .dest-card-header p {
+      opacity: .85;
+      font-size: .9rem;
+    }
+
+    .dest-star {
+      position: absolute;
+      top: 1.2rem; right: 1.5rem;
+      font-size: 1.8rem;
+      opacity: .5;
+    }
+
+    .dest-card-body {
+      padding: 1.75rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media(max-width:500px){ .dest-card-body { grid-template-columns: 1fr; } }
+
+    .dest-info-item {
+      display: flex;
+      gap: .75rem;
+      align-items: flex-start;
+    }
+
+    .dest-info-icon {
+      font-size: 1.4rem;
+      flex-shrink: 0;
+      margin-top: .1rem;
+    }
+
+    .dest-info-label {
+      font-size: .75rem;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: .15rem;
+    }
+
+    .dest-info-value {
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* ══════════════════════════════════════════════
+       8. ACTIVITY WHEEL
+    ══════════════════════════════════════════════ */
+    .wheel-section {
+      text-align: center;
+    }
+
+    #wheelCanvas {
+      max-width: 360px;
+      width: 100%;
+      display: block;
+      margin: 0 auto;
+      border-radius: 50%;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .spin-btn {
+      display: inline-block;
+      margin-top: 1.5rem;
+      padding: .85rem 2.5rem;
+      background: var(--amber);
+      color: #1a1a2e;
+      border: none;
+      border-radius: 100px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .15s, background .15s;
+      box-shadow: 0 4px 16px rgba(232,160,0,.4);
+    }
+
+    .spin-btn:hover { transform: scale(1.05); background: #ffb800; }
+    .spin-btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+    .wheel-result {
+      margin-top: 1.25rem;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      min-height: 2rem;
+      font-family: Georgia, serif;
+    }
+
+    /* ══════════════════════════════════════════════
+       9. MAP
+    ══════════════════════════════════════════════ */
+    #map {
+      height: 420px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* ══════════════════════════════════════════════
+       10. TIPS TABS
+    ══════════════════════════════════════════════ */
+    .tabs-nav {
+      display: flex;
+      gap: .5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .tab-btn {
+      padding: .5rem 1.1rem;
+      border: 2px solid var(--green-dark);
+      background: none;
+      color: var(--green-dark);
+      border-radius: 100px;
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+
+    .tab-btn.active, .tab-btn:hover {
+      background: var(--green-dark);
+      color: #fff;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .tips-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    .tip-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.2rem 1.3rem;
+      transition: transform .15s;
+    }
+
+    .tip-card:hover { transform: translateY(-3px); }
+
+    .tip-icon {
+      font-size: 1.7rem;
+      margin-bottom: .5rem;
+      display: block;
+    }
+
+    .tip-card h4 {
+      font-size: .95rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      margin-bottom: .35rem;
+    }
+
+    .tip-card p {
+      font-size: .85rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* ══════════════════════════════════════════════
+       11. GERMAN PHRASES
+    ══════════════════════════════════════════════ */
+    .phrases-cats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .phrase-cat-btn {
+      padding: .45rem 1rem;
+      border: 2px solid var(--green-dark);
+      background: none;
+      color: var(--green-dark);
+      border-radius: 100px;
+      font-size: .85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+
+    .phrase-cat-btn.active, .phrase-cat-btn:hover {
+      background: var(--green-dark);
+      color: #fff;
+    }
+
+    .phrases-panel {
+      display: none;
+    }
+
+    .phrases-panel.active {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    .phrase-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .phrase-card-header {
+      background: var(--green-dark);
+      color: #fff;
+      padding: .85rem 1.2rem;
+    }
+
+    .phrase-german {
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: Georgia, serif;
+      margin-bottom: .2rem;
+    }
+
+    .phrase-dutch {
+      font-size: .85rem;
+      opacity: .8;
+    }
+
+    .phrase-card-body {
+      padding: .75rem 1.2rem;
+      background: var(--green-light);
+      font-size: .82rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* ══════════════════════════════════════════════
+       12. PACKING CHECKLIST
+    ══════════════════════════════════════════════ */
+    .pack-progress-bar-wrap {
+      background: #e0e0e0;
+      border-radius: 100px;
+      overflow: hidden;
+      height: 10px;
+      margin-bottom: .4rem;
+    }
+
+    .pack-progress-bar {
+      height: 100%;
+      background: linear-gradient(to right, var(--amber), var(--green));
+      border-radius: 100px;
+      transition: width .3s;
+    }
+
+    .pack-progress-label {
+      font-size: .85rem;
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .pack-cats {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .pack-cat {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .pack-cat-header {
+      background: var(--green-dark);
+      color: #fff;
+      padding: .8rem 1.2rem;
+      font-weight: 700;
+      font-size: .95rem;
+      font-family: Georgia, serif;
+    }
+
+    .pack-items {
+      padding: .75rem 1.2rem;
+      list-style: none;
+    }
+
+    .pack-item {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      padding: .4rem 0;
+      border-bottom: 1px solid #f0ede6;
+      font-size: .9rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .pack-item:last-child { border-bottom: none; }
+
+    .pack-item input[type=checkbox] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--green-dark);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .pack-item label {
+      cursor: pointer;
+      transition: color .15s;
+    }
+
+    .pack-item.checked label {
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+
+    .pack-reset-btn {
+      margin-top: 1.5rem;
+      padding: .55rem 1.4rem;
+      border: 2px solid var(--green-dark);
+      background: none;
+      color: var(--green-dark);
+      border-radius: 100px;
+      font-size: .85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+
+    .pack-reset-btn:hover { background: var(--green-dark); color: #fff; }
+
+    /* ══════════════════════════════════════════════
+       13. GROUP VOTING
+    ══════════════════════════════════════════════ */
+    .vote-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .vote-item {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: .9rem 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .vote-label {
+      flex: 1;
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .vote-controls {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+
+    .vote-btn {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      border: 2px solid var(--green-dark);
+      background: none;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .15s, color .15s;
+      color: var(--green-dark);
+    }
+
+    .vote-btn:hover { background: var(--green-dark); color: #fff; }
+
+    .vote-count {
+      min-width: 2.5rem;
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+
+    .vote-bar-wrap {
+      width: 100px;
+      background: #e0e0e0;
+      border-radius: 100px;
+      overflow: hidden;
+      height: 8px;
+    }
+
+    .vote-bar {
+      height: 100%;
+      background: linear-gradient(to right, var(--green-dark), var(--amber));
+      border-radius: 100px;
+      transition: width .3s;
+    }
+
+    .vote-reset-btn {
+      margin-top: 1.25rem;
+      padding: .55rem 1.4rem;
+      border: 2px solid #999;
+      background: none;
+      color: #666;
+      border-radius: 100px;
+      font-size: .85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .vote-reset-btn:hover { border-color: var(--green-dark); color: var(--green-dark); }
+
+    /* ══════════════════════════════════════════════
+       FOOTER
+    ══════════════════════════════════════════════ */
+    .footer {
+      background: var(--green-dark);
+      color: rgba(255,255,255,.75);
+      text-align: center;
+      padding: 2.5rem 1.5rem;
+      font-size: .85rem;
+    }
+
+    .footer strong { color: #fff; }
+
+    /* ══════════════════════════════════════════════
+       UTILITY
+    ══════════════════════════════════════════════ */
+    @media (max-width: 600px) {
+      .vote-bar-wrap { display: none; }
+    }
+  </style>
 </head>
 <body>
 
-  <!-- HERO -->
-  <header class="hero">
-    <div class="hero-overlay"></div>
-    <div class="hero-content">
-      <p class="hero-label">Weekendje weg</p>
-      <h1>Sauerland</h1>
-      <p class="hero-sub">12 – 14 juni 2026 &nbsp;·&nbsp; Fletcher Arnsberg</p>
-      <div class="hero-badges">
-        <span class="badge">🏔️ Natuur</span>
-        <span class="badge">🍽️ Lekker eten</span>
-        <span class="badge">🐕 Hondvriendelijk</span>
+<!-- ══════════════════════════════════════════════
+     1. HEADER
+══════════════════════════════════════════════ -->
+<header class="header">
+  <div class="header-inner">
+    <span class="header-flag">🇩🇪</span>
+    <h1>Weekend Sauerland</h1>
+    <p class="header-subtitle">vrijdag 12 juni – zondag 14 juni 2026</p>
+    <span class="header-hotel">🏨 Fletcher Hotel Arnsberg · Sauerland, Duitsland</span>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════════════
+     2. LIVE STATUS BANNER
+══════════════════════════════════════════════ -->
+<div id="statusBanner" class="status-banner before">
+  <!-- Filled by JS -->
+</div>
+
+<!-- ══════════════════════════════════════════════
+     3. COUNTDOWN / CALENDAR
+══════════════════════════════════════════════ -->
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">📅 Wanneer gaan we?</h2>
+    <div class="countdown-grid">
+      <!-- Calendar -->
+      <div class="cal-card">
+        <h3>Juni 2026</h3>
+        <table class="cal-table" id="calTable">
+          <!-- Built by JS -->
+        </table>
+        <p style="font-size:.8rem;color:var(--text-muted);margin-top:.75rem;">
+          <span style="display:inline-block;width:12px;height:12px;background:var(--green-dark);border-radius:50%;margin-right:.4rem;vertical-align:middle;"></span>Reisdagen
+          &nbsp;&nbsp;
+          <span style="display:inline-block;width:12px;height:12px;background:var(--amber);border-radius:50%;margin-right:.4rem;vertical-align:middle;"></span>Vandaag
+        </p>
+      </div>
+      <!-- Countdown -->
+      <div class="countdown-card">
+        <h3>⏳ Aftellen</h3>
+        <div id="countdownDisplay">
+          <div class="countdown-number" id="cdNumber">—</div>
+          <div class="countdown-label" id="cdLabel">laden...</div>
+          <div class="countdown-sub" id="cdSub"></div>
+        </div>
       </div>
     </div>
-    <div class="scroll-hint">↓</div>
-  </header>
+  </div>
+</section>
 
-  <main>
+<!-- ══════════════════════════════════════════════
+     4. VERTICAL TIMELINE
+══════════════════════════════════════════════ -->
+<section class="section section--alt">
+  <div class="container">
+    <h2 class="section-title">🗺️ Het programma</h2>
+    <div class="vtimeline">
 
-    <!-- DEELNEMERS -->
-    <section class="section" id="deelnemers">
-      <div class="container">
-        <h2 class="section-title">Gezelschap</h2>
-        <div class="crew-grid">
-
-          <div class="crew-card">
-            <div class="crew-avatar" style="background: #4a7c59;">AJ</div>
-            <h3>Anne-Jan</h3>
-            <p class="crew-role">Reisgenoot</p>
-          </div>
-
-          <div class="crew-card">
-            <div class="crew-avatar" style="background: #7c4a6e;">J</div>
-            <h3>José</h3>
-            <p class="crew-role">Reisgenoot</p>
-          </div>
-
-          <div class="crew-card">
-            <div class="crew-avatar" style="background: #4a627c;">R</div>
-            <h3>Rick</h3>
-            <p class="crew-role">Reisgenoot</p>
-          </div>
-
-          <div class="crew-card">
-            <div class="crew-avatar" style="background: #7c6a4a;">C</div>
-            <h3>Corien</h3>
-            <p class="crew-role">Reisgenoot</p>
-          </div>
-
-          <div class="crew-card">
-            <div class="crew-avatar" style="background: #4a7c7c;">T</div>
-            <h3>Thijs</h3>
-            <p class="crew-role">Reisgenoot</p>
-          </div>
-
-          <div class="crew-card crew-card--dog">
-            <div class="crew-avatar crew-avatar--dog">🐕</div>
-            <h3>Sylvan</h3>
-            <p class="crew-role">Officiële mascotte</p>
-          </div>
-
+      <div class="vtimeline-stop">
+        <div class="vtimeline-dot">🚗</div>
+        <div class="vtimeline-content">
+          <div class="vtimeline-date">Vrijdag 12 juni 2026</div>
+          <h3>Vertrek! 🚗</h3>
+          <p>Tussen 15:00 en 17:00 op pad richting Arnsberg. Rij via A67 → A3 → A46, circa 2,5 uur rijden. Even de grens over en we zitten in het Sauerland!</p>
         </div>
       </div>
-    </section>
 
-    <!-- TIJDLIJN -->
-    <section class="section section--alt" id="programma">
-      <div class="container">
-        <h2 class="section-title">Programma</h2>
-
-        <div class="timeline">
-
-          <!-- VRIJDAG -->
-          <div class="timeline-day">
-            <div class="timeline-day-header">
-              <span class="day-dot day-dot--friday"></span>
-              <div>
-                <span class="day-label">Vrijdag</span>
-                <h3 class="day-title">12 juni · Op weg!</h3>
-              </div>
-            </div>
-            <div class="timeline-events">
-              <div class="event">
-                <span class="event-time">15:00 – 17:00</span>
-                <div class="event-body">
-                  <h4>Vertrek</h4>
-                  <p>Iedereen vertrekt in eigen tempo tussen 15:00 en 17:00. Rij richting Arnsberg via de A1 of A46 — reken op circa 2,5 tot 3 uur rijden.</p>
-                </div>
-              </div>
-              <div class="event">
-                <span class="event-time">Avond</span>
-                <div class="event-body">
-                  <h4>Aankomst &amp; inchecken</h4>
-                  <p>Welkom bij Fletcher Arnsberg. Koffers uitladen, Sylvan loslaten in de tuin en de omgeving verkennen.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ZATERDAG -->
-          <div class="timeline-day">
-            <div class="timeline-day-header">
-              <span class="day-dot day-dot--saturday"></span>
-              <div>
-                <span class="day-label">Zaterdag</span>
-                <h3 class="day-title">13 juni · Sauerland verkennen</h3>
-              </div>
-            </div>
-            <div class="timeline-events">
-              <div class="event">
-                <span class="event-time">Ochtend</span>
-                <div class="event-body">
-                  <h4>Vrij programma</h4>
-                  <p>Wandelen, fietsen of een uitstapje naar de Möhnesee of Sorpesee — het Sauerland biedt voor elk wat wils.</p>
-                </div>
-              </div>
-              <div class="event">
-                <span class="event-time">Middag</span>
-                <div class="event-body">
-                  <h4>Vrij programma</h4>
-                  <p>Binnenstad Arnsberg verkennen, een terrasje pakken of gewoon ontspannen bij het hotel.</p>
-                </div>
-              </div>
-              <div class="event event--highlight">
-                <span class="event-time">18:00</span>
-                <div class="event-body">
-                  <h4>🍽️ Diner</h4>
-                  <p>Gezamenlijk diner in het hotel. Lekker tafelen na een actieve dag in de buitenlucht.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ZONDAG -->
-          <div class="timeline-day">
-            <div class="timeline-day-header">
-              <span class="day-dot day-dot--sunday"></span>
-              <div>
-                <span class="day-label">Zondag</span>
-                <h3 class="day-title">14 juni · Tot ziens Sauerland</h3>
-              </div>
-            </div>
-            <div class="timeline-events">
-              <div class="event event--highlight">
-                <span class="event-time">Ochtend</span>
-                <div class="event-body">
-                  <h4>🥐 Ontbijt</h4>
-                  <p>Rustig ontbijten in het hotel voordat we de weg naar huis aanvaarden. Savour it!</p>
-                </div>
-              </div>
-              <div class="event">
-                <span class="event-time">Daarna</span>
-                <div class="event-body">
-                  <h4>Uitchecken &amp; terugreis</h4>
-                  <p>Koffers inladen, afscheid nemen van Arnsberg en weer veilig thuis zien te komen.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
+      <div class="vtimeline-stop">
+        <div class="vtimeline-dot">🏔️</div>
+        <div class="vtimeline-content">
+          <div class="vtimeline-date">Zaterdag 13 juni 2026</div>
+          <h3>Sauerland! 🏔️</h3>
+          <p>Ontdek de heuvels, meren en natuur van het Sauerland. Uitslapen, avonturen, mooie plekjes verkennen. Diner om 18:00 in het hotel – niet te missen!</p>
         </div>
       </div>
-    </section>
 
-    <!-- HOTEL -->
-    <section class="section" id="hotel">
-      <div class="container">
-        <h2 class="section-title">Verblijf</h2>
-        <div class="hotel-card">
-          <div class="hotel-icon">🏨</div>
-          <div class="hotel-info">
-            <h3>Fletcher Hotel Arnsberg</h3>
-            <p class="hotel-location">📍 Arnsberg, Nordrhein-Westfalen, Duitsland</p>
-            <ul class="hotel-highlights">
-              <li>Check-in: vrijdag 12 juni</li>
-              <li>Check-out: zondag 14 juni</li>
-              <li>Ontbijt: zondag ochtend inbegrepen</li>
-              <li>Diner: zaterdag 18:00</li>
-            </ul>
+      <div class="vtimeline-stop">
+        <div class="vtimeline-dot">👋</div>
+        <div class="vtimeline-content">
+          <div class="vtimeline-date">Zondag 14 juni 2026</div>
+          <h3>Tot ziens Arnsberg 👋</h3>
+          <p>Rustig ontbijten in het hotel, uitchecken en dan de weg terug naar huis aanvaarden. Tot de volgende keer, Sauerland!</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     5. DAILY AGENDA (ACCORDION)
+══════════════════════════════════════════════ -->
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">🗓️ Dagagenda</h2>
+
+    <!-- Vrijdag -->
+    <div class="accordion-item">
+      <button class="accordion-header open" onclick="toggleAccordion(this)">
+        <span class="accordion-title">🚗 Vrijdag 12 juni — Vertrekdag</span>
+        <span class="accordion-icon">▶</span>
+      </button>
+      <div class="accordion-body open">
+        <div class="agenda-event">
+          <div class="agenda-time">15:00 – 17:00</div>
+          <div class="agenda-desc">
+            <h4>Vertrek vanuit Nederland 🚗</h4>
+            <p>Pakken jullie tas en de auto in! Haal Sylvan op en richting Duitsland.</p>
+          </div>
+        </div>
+        <div class="agenda-event highlight">
+          <div class="agenda-time">17:30 – 19:30</div>
+          <div class="agenda-desc">
+            <h4>Aankomst Fletcher Arnsberg 🏨</h4>
+            <p>Inchecken, kamers ontdekken, first impression van het hotel.</p>
+          </div>
+        </div>
+        <div class="agenda-event">
+          <div class="agenda-time">Avond</div>
+          <div class="agenda-desc">
+            <h4>Eerste verkenning & relaxen 🍻</h4>
+            <p>Borrel doen, een wandelingetje maken met Sylvan, de sfeer opsnuiven.</p>
           </div>
         </div>
       </div>
-    </section>
+    </div>
 
-    <!-- PRAKTISCH -->
-    <section class="section section--alt" id="praktisch">
-      <div class="container">
-        <h2 class="section-title">Praktisch</h2>
-        <div class="info-grid">
-
-          <div class="info-card">
-            <span class="info-icon">🚗</span>
-            <h4>Reistijd</h4>
-            <p>±&nbsp;2,5 – 3 uur vanuit Nederland. Rij via A1 richting Keulen en dan A46/A445 naar Arnsberg.</p>
+    <!-- Zaterdag -->
+    <div class="accordion-item">
+      <button class="accordion-header" onclick="toggleAccordion(this)">
+        <span class="accordion-title">🏔️ Zaterdag 13 juni — Sauerland dag</span>
+        <span class="accordion-icon">▶</span>
+      </button>
+      <div class="accordion-body">
+        <div class="agenda-event">
+          <div class="agenda-time">Ochtend</div>
+          <div class="agenda-desc">
+            <h4>Uitslapen & ontbijt 🥐</h4>
+            <p>Lekker lang uitslapen. Uitgebreid ontbijt in het hotel.</p>
           </div>
-
-          <div class="info-card">
-            <span class="info-icon">🐕</span>
-            <h4>Sylvan mee</h4>
-            <p>Fletcher Hotels zijn over het algemeen hondvriendelijk — check bij het hotel de exacte huisregels voor Sylvan.</p>
+        </div>
+        <div class="agenda-event">
+          <div class="agenda-time">Middag</div>
+          <div class="agenda-desc">
+            <h4>Activiteiten naar keuze 🗺️</h4>
+            <p>Möhnesee, wandelen in de Arnsberger Wald, Altstadt Arnsberg verkennen — of gewoon lekker relaxen.</p>
           </div>
-
-          <div class="info-card">
-            <span class="info-icon">🌡️</span>
-            <h4>Weer in juni</h4>
-            <p>Gemiddeld 18–22 °C in het Sauerland in juni. Neem een regenjas mee voor uitstapjes in de heuvels.</p>
+        </div>
+        <div class="agenda-event highlight">
+          <div class="agenda-time">18:00</div>
+          <div class="agenda-desc">
+            <h4>🍽️ Diner in het hotel</h4>
+            <p>Met het hele gezelschap aan tafel. Proost!</p>
           </div>
-
-          <div class="info-card">
-            <span class="info-icon">💶</span>
-            <h4>Valuta</h4>
-            <p>Euro (€). Duitsland is over het algemeen cash-vriendelijk — neem wat contant geld mee voor kleine uitgaven.</p>
+        </div>
+        <div class="agenda-event">
+          <div class="agenda-time">Avond</div>
+          <div class="agenda-desc">
+            <h4>Gezellig nazitten ✨</h4>
+            <p>Terugblikken op de dag, kaartjes leggen, verhalen uitwisselen.</p>
           </div>
-
-          <div class="info-card">
-            <span class="info-icon">🏔️</span>
-            <h4>Activiteiten</h4>
-            <p>Wandelen, fietsen, kayakken op de Ruhr, Möhnesee stuwdam, Altstadt Arnsberg — genoeg te beleven!</p>
-          </div>
-
-          <div class="info-card">
-            <span class="info-icon">📱</span>
-            <h4>Roaming</h4>
-            <p>Binnen de EU is roaming gratis — gewoon je Nederlandse sim gebruiken in Duitsland.</p>
-          </div>
-
         </div>
       </div>
-    </section>
+    </div>
 
-  </main>
+    <!-- Zondag -->
+    <div class="accordion-item">
+      <button class="accordion-header" onclick="toggleAccordion(this)">
+        <span class="accordion-title">👋 Zondag 14 juni — Terugdag</span>
+        <span class="accordion-icon">▶</span>
+      </button>
+      <div class="accordion-body">
+        <div class="agenda-event">
+          <div class="agenda-time">Ochtend</div>
+          <div class="agenda-desc">
+            <h4>Ontbijt in het hotel 🥐</h4>
+            <p>De laatste luxe ochtend. Neem er de tijd voor!</p>
+          </div>
+        </div>
+        <div class="agenda-event highlight">
+          <div class="agenda-time">10:00 – 11:00</div>
+          <div class="agenda-desc">
+            <h4>Uitchecken 🧳</h4>
+            <p>Koffers pakken, laden maar. Even bij de receptie uitchecken.</p>
+          </div>
+        </div>
+        <div class="agenda-event">
+          <div class="agenda-time">Middag</div>
+          <div class="agenda-desc">
+            <h4>Terugreis naar Nederland 🏠</h4>
+            <p>Richting Nederland. Via A46 → A3 → A67. Goede reis!</p>
+          </div>
+        </div>
+      </div>
+    </div>
 
-  <!-- FOOTER -->
-  <footer class="footer">
-    <p>Weekend Sauerland · 12–14 juni 2026</p>
-    <p class="footer-sub">Anne-Jan, José, Rick, Corien, Thijs &amp; Sylvan 🐕</p>
-  </footer>
+  </div>
+</section>
 
+<!-- ══════════════════════════════════════════════
+     6. GEZELSCHAP
+══════════════════════════════════════════════ -->
+<section class="section section--alt">
+  <div class="container">
+    <h2 class="section-title">👥 Gezelschap</h2>
+    <div class="crew-grid">
+
+      <div class="crew-chip">
+        <div class="crew-avatar" style="background:#2d5016;">AJ</div>
+        Anne-Jan
+      </div>
+
+      <div class="crew-chip">
+        <div class="crew-avatar" style="background:#7b3f6e;">JO</div>
+        José
+      </div>
+
+      <div class="crew-chip">
+        <div class="crew-avatar" style="background:#1d6fa4;">RI</div>
+        Rick
+      </div>
+
+      <div class="crew-chip">
+        <div class="crew-avatar" style="background:#c05621;">CO</div>
+        Corien
+      </div>
+
+      <div class="crew-chip">
+        <div class="crew-avatar" style="background:#0f766e;">TH</div>
+        Thijs
+        <span style="font-size:.75rem;color:var(--text-muted);margin-left:.2rem;">(zoon)</span>
+      </div>
+
+      <div class="crew-chip crew-chip--dog">
+        <div class="crew-avatar">🐕</div>
+        Sylvan
+        <span style="font-size:.75rem;color:#7a4f00;margin-left:.2rem;">(hond)</span>
+      </div>
+
+    </div>
+    <p style="margin-top:1.25rem;font-size:.85rem;color:var(--text-muted);">
+      5 mensen + 1 goede jongen 🐕 &nbsp;·&nbsp; Sylvan is een volledig gewaardeerd lid van de groep
+    </p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     7. DESTINATION CARD
+══════════════════════════════════════════════ -->
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">🏨 Bestemming</h2>
+    <div class="dest-card">
+      <div class="dest-card-header">
+        <span class="dest-star">⭐⭐⭐⭐</span>
+        <h2>Fletcher Hotel Arnsberg</h2>
+        <p>Nordrhein-Westfalen · Sauerland · Duitsland</p>
+      </div>
+      <div class="dest-card-body">
+        <div class="dest-info-item">
+          <span class="dest-info-icon">📍</span>
+          <div>
+            <div class="dest-info-label">Regio</div>
+            <div class="dest-info-value">Sauerland, NRW, Duitsland</div>
+          </div>
+        </div>
+        <div class="dest-info-item">
+          <span class="dest-info-icon">📅</span>
+          <div>
+            <div class="dest-info-label">Check-in</div>
+            <div class="dest-info-value">Vrijdag 12 juni 2026</div>
+          </div>
+        </div>
+        <div class="dest-info-item">
+          <span class="dest-info-icon">📅</span>
+          <div>
+            <div class="dest-info-label">Check-out</div>
+            <div class="dest-info-value">Zondag 14 juni 2026</div>
+          </div>
+        </div>
+        <div class="dest-info-item">
+          <span class="dest-info-icon">🌙</span>
+          <div>
+            <div class="dest-info-label">Verblijf</div>
+            <div class="dest-info-value">2 nachten</div>
+          </div>
+        </div>
+        <div class="dest-info-item">
+          <span class="dest-info-icon">👥</span>
+          <div>
+            <div class="dest-info-label">Gasten</div>
+            <div class="dest-info-value">5 personen + 1 hond</div>
+          </div>
+        </div>
+        <div class="dest-info-item">
+          <span class="dest-info-icon">🐕</span>
+          <div>
+            <div class="dest-info-label">Hondvriendelijk</div>
+            <div class="dest-info-value">Ja! Sylvan is welkom</div>
+          </div>
+        </div>
+        <div class="dest-info-item">
+          <span class="dest-info-icon">🍽️</span>
+          <div>
+            <div class="dest-info-label">Diner</div>
+            <div class="dest-info-value">Zaterdag 18:00 in het hotel</div>
+          </div>
+        </div>
+        <div class="dest-info-item">
+          <span class="dest-info-icon">🏔️</span>
+          <div>
+            <div class="dest-info-label">Omgeving</div>
+            <div class="dest-info-value">Möhnesee, Arnsberger Wald, Altstadt</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     8. ACTIVITY WHEEL
+══════════════════════════════════════════════ -->
+<section class="section section--alt">
+  <div class="container">
+    <h2 class="section-title">🎡 Wat gaan we doen?</h2>
+    <p style="color:var(--text-muted);margin-bottom:1.5rem;font-size:.95rem;">
+      Kan je niet kiezen? Laat het lot beslissen! Spin het wiel en zie wat er vandaag op het programma staat.
+    </p>
+    <div class="wheel-section">
+      <canvas id="wheelCanvas" width="360" height="360"></canvas>
+      <div><button class="spin-btn" id="spinBtn" onclick="spinWheel()">🎲 Draaien!</button></div>
+      <div class="wheel-result" id="wheelResult"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     9. INTERACTIVE MAP
+══════════════════════════════════════════════ -->
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">🗺️ Route & omgeving</h2>
+    <p style="color:var(--text-muted);margin-bottom:1.25rem;font-size:.95rem;">
+      Van Nederland naar het Sauerland — en de mooiste plekjes in de buurt.
+    </p>
+    <div id="map"></div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     10. TIPS (TABBED)
+══════════════════════════════════════════════ -->
+<section class="section section--alt">
+  <div class="container">
+    <h2 class="section-title">💡 Tips & Activiteiten</h2>
+
+    <div class="tabs-nav">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-arnsberg')">🏘️ Arnsberg</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-natuur')">🌲 Natuur</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-eten')">🍽️ Eten &amp; Drinken</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-praktisch')">🔧 Praktisch</button>
+    </div>
+
+    <!-- Arnsberg -->
+    <div id="tab-arnsberg" class="tab-panel active">
+      <div class="tips-grid">
+        <div class="tip-card">
+          <span class="tip-icon">🏰</span>
+          <h4>Altstadt Arnsberg</h4>
+          <p>Middeleeuwse binnenstad met prachtige vakwerkhuizen, de Altmarkt en de ruïne van het oude kasteel op de heuvel.</p>
+        </div>
+        <div class="tip-card">
+          <span class="tip-icon">🦇</span>
+          <h4>Kluterthöhle</h4>
+          <p>Bijzondere grot in de buurt van Ennepetal, geweldig voor een spannend ondergronds avontuur. Rondleidingen beschikbaar.</p>
+        </div>
+        <div class="tip-card">
+          <span class="tip-icon">🏛️</span>
+          <h4>Stadtmuseum Arnsberg</h4>
+          <p>Leer meer over de rijke geschiedenis van de stad en de regio Sauerland. Gratis voor kinderen.</p>
+        </div>
+        <div class="tip-card">
+          <span class="tip-icon">⛪</span>
+          <h4>Propsteikirche</h4>
+          <p>Indrukwekkende barokke kerk in het hart van de Altstadt. Zeker een bezoek waard.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Natuur -->
+    <div id="tab-natuur" class="tab-panel">
+      <div class="tips-grid">
+        <div class="tip-card">
+          <span class="tip-icon">💧</span>
+          <h4>Möhnesee</h4>
+          <p>Beroemde stuwdam uit WWII, omgeven door stranden, wandelpaden en picknickmogelijkheden. Ideaal voor een dagje uit.</p>
+        </div>
+        <div class="tip-card">
+          <span class="tip-icon">🚤</span>
+          <h4>Sorpesee</h4>
+          <p>Prachtig meer voor waterrecreatie, watersporten en ommetjes langs het water. Slechts 10 minuten van Arnsberg.</p>
+        </div>
+        <div class="tip-card">
+          <span class="tip-icon">🌲</span>
+          <h4>Arnsberger Wald</h4>
+          <p>Uitgebreid wandelgebied rondom Arnsberg met talloze bewegwijzerde routes voor alle niveaus. Sylvan approved!</p>
+        </div>
+        <div class="tip-card">
+          <span class="tip-icon">🔭</span>
+          <h4>Hömert Naturpark</h4>
+          <p>Groot natuurpark in het Sauerland met schitterende vergezichten, heide en rustieke dorpjes.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Eten & Drinken -->
+    <div id="tab-eten" class="tab-panel">
+      <div class="tips-grid">
+        <div class="tip-card">
+          <span class="tip-icon">🥘</span>
+          <h4>Pfefferpotthast</h4>
+          <p>Dé traditionele Westfaalse stoofschotel van rundvlees met peperkorrels en uien. Typisch gerecht uit de regio!</p>
+        </div>
+        <div class="tip-card">
+          <span class="tip-icon">🍺</span>
+          <h4>Lokaal bier</h4>
+          <p>Het Sauerland telt meerdere kleine brouwerijen. Vraag om een Hausgebrautes en proef het verschil.</p>
+        </div>
+        <div class="tip-card">
+          <span class="tip-icon">☕</span>
+          <h4>Kaffee &amp; Kuchen</h4>
+          <p>De Duitsers zijn gek op taart bij de koffie. Zoek een Konditorei op voor echte Schwarzwälder Kirschtorte.</p>
+        </div>
+        <div class="tip-card">
+          <span class="tip-icon">🌭</span>
+          <h4>Bratwurst aan de Möhnesee</h4>
+          <p>Niets is lekkerder dan een gegrilde Bratwurst met mosterd aan het meer. Zoek de kramen langs de oever.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Praktisch -->
+    <div id="tab-praktisch" class="tab-panel">
+      <div class="tips-grid">
+        <div class="tip-card">
+          <span class="tip-icon">🅿️</span>
+          <h4>Parkeren bij het hotel</h4>
+          <p>Fletcher Hotel Arnsberg heeft eigen parkeerplaats voor gasten. Gratis voor hotelgasten.</p>
+        </div>
+        <div class="tip-card">
+          <span class="tip-icon">🐕</span>
+          <h4>Honden in de natuur</h4>
+          <p>Sylvan is van harte welkom in de meeste Sauerland natuur. Aanlijnen verplicht in bepaalde gebieden.</p>
+        </div>
+        <div class="tip-card">
+          <span class="tip-icon">⛽</span>
+          <h4>Tankstation langs A46</h4>
+          <p>Er zijn meerdere Raststatten langs de A46. Goedkoper tanken kan bij SuperTank in de buurt van Neheim.</p>
+        </div>
+        <div class="tip-card">
+          <span class="tip-icon">💊</span>
+          <h4>Apotheek Arnsberg</h4>
+          <p>Apotheke in het centrum van Arnsberg. Duits paracetamol heet Paracetamol — geen vertaling nodig!</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     11. GERMAN PHRASES
+══════════════════════════════════════════════ -->
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">🇩🇪 Handige Zinnen</h2>
+    <p style="color:var(--text-muted);margin-bottom:1.25rem;font-size:.95rem;">
+      Een beetje Duits doet wonderen. Selecteer een categorie:
+    </p>
+
+    <div class="phrases-cats">
+      <button class="phrase-cat-btn active" onclick="switchPhraseCat(this,'pc-restaurant')">🍽️ Restaurant</button>
+      <button class="phrase-cat-btn" onclick="switchPhraseCat(this,'pc-richting')">📍 Richting vragen</button>
+      <button class="phrase-cat-btn" onclick="switchPhraseCat(this,'pc-winkelen')">🛍️ Winkelen</button>
+      <button class="phrase-cat-btn" onclick="switchPhraseCat(this,'pc-nood')">🚨 Noodgevallen</button>
+      <button class="phrase-cat-btn" onclick="switchPhraseCat(this,'pc-hond')">🐕 Met de hond</button>
+    </div>
+
+    <!-- Restaurant -->
+    <div id="pc-restaurant" class="phrases-panel active">
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Einen Tisch für sechs Personen, bitte"</div>
+          <div class="phrase-dutch">Een tafel voor zes personen, alstublieft</div>
+        </div>
+        <div class="phrase-card-body">🔊 AY-nen tish feer zeks per-ZOH-nen, BIT-teh</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Die Speisekarte, bitte"</div>
+          <div class="phrase-dutch">De menukaart, alstublieft</div>
+        </div>
+        <div class="phrase-card-body">🔊 dee SHPY-zeh-kar-teh, BIT-teh</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Das schmeckt sehr gut!"</div>
+          <div class="phrase-dutch">Dat smaakt erg lekker!</div>
+        </div>
+        <div class="phrase-card-body">🔊 das SHMECKT zayr goot</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Die Rechnung, bitte"</div>
+          <div class="phrase-dutch">De rekening, alstublieft</div>
+        </div>
+        <div class="phrase-card-body">🔊 dee RECH-noong, BIT-teh</div>
+      </div>
+    </div>
+
+    <!-- Richting -->
+    <div id="pc-richting" class="phrases-panel">
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Wo ist das Hotel?"</div>
+          <div class="phrase-dutch">Waar is het hotel?</div>
+        </div>
+        <div class="phrase-card-body">🔊 voh ist das ho-TEL</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Wie weit ist es?"</div>
+          <div class="phrase-dutch">Hoe ver is het?</div>
+        </div>
+        <div class="phrase-card-body">🔊 vee vyte ist es</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Links oder rechts?"</div>
+          <div class="phrase-dutch">Links of rechts?</div>
+        </div>
+        <div class="phrase-card-body">🔊 links OH-der rechts</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Geradeaus, bitte"</div>
+          <div class="phrase-dutch">Rechtdoor, alstublieft</div>
+        </div>
+        <div class="phrase-card-body">🔊 geh-RAH-deh-ows, BIT-teh</div>
+      </div>
+    </div>
+
+    <!-- Winkelen -->
+    <div id="pc-winkelen" class="phrases-panel">
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Was kostet das?"</div>
+          <div class="phrase-dutch">Wat kost dat?</div>
+        </div>
+        <div class="phrase-card-body">🔊 vas KOS-tet das</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Haben Sie...?"</div>
+          <div class="phrase-dutch">Heeft u...?</div>
+        </div>
+        <div class="phrase-card-body">🔊 HAH-ben zee</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Kann ich zahlen?"</div>
+          <div class="phrase-dutch">Kan ik afrekenen?</div>
+        </div>
+        <div class="phrase-card-body">🔊 kan ikh TSAH-len</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Danke schön!"</div>
+          <div class="phrase-dutch">Heel hartelijk dank!</div>
+        </div>
+        <div class="phrase-card-body">🔊 DAN-keh shern</div>
+      </div>
+    </div>
+
+    <!-- Noodgevallen -->
+    <div id="pc-nood" class="phrases-panel">
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Hilfe!"</div>
+          <div class="phrase-dutch">Help!</div>
+        </div>
+        <div class="phrase-card-body">🔊 HIL-feh</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Wo ist ein Arzt?"</div>
+          <div class="phrase-dutch">Waar is een dokter?</div>
+        </div>
+        <div class="phrase-card-body">🔊 voh ist ayn artst</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Rufen Sie bitte die Polizei!"</div>
+          <div class="phrase-dutch">Bel alstublieft de politie!</div>
+        </div>
+        <div class="phrase-card-body">🔊 ROO-fen zee BIT-teh dee po-li-TSY</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Ich brauche Hilfe"</div>
+          <div class="phrase-dutch">Ik heb hulp nodig</div>
+        </div>
+        <div class="phrase-card-body">🔊 ikh BROW-kheh HIL-feh</div>
+      </div>
+    </div>
+
+    <!-- Met de hond -->
+    <div id="pc-hond" class="phrases-panel">
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Dürfen Hunde hier rein?"</div>
+          <div class="phrase-dutch">Mogen honden hier naar binnen?</div>
+        </div>
+        <div class="phrase-card-body">🔊 DUEr-fen HOON-deh heer ryne</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Mein Hund beißt nicht"</div>
+          <div class="phrase-dutch">Mijn hond bijt niet</div>
+        </div>
+        <div class="phrase-card-body">🔊 myne hoont BYEST nisht</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Wo kann ich meinen Hund ausführen?"</div>
+          <div class="phrase-dutch">Waar kan ik mijn hond uitlaten?</div>
+        </div>
+        <div class="phrase-card-body">🔊 voh kan ikh MY-nen hoont OWS-fuu-ren</div>
+      </div>
+      <div class="phrase-card">
+        <div class="phrase-card-header">
+          <div class="phrase-german">"Ist das hundefreundlich?"</div>
+          <div class="phrase-dutch">Is dit hondvriendelijk?</div>
+        </div>
+        <div class="phrase-card-body">🔊 ist das HOON-deh-froyn-dlikh</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     12. PACKING CHECKLIST
+══════════════════════════════════════════════ -->
+<section class="section section--alt">
+  <div class="container">
+    <h2 class="section-title">🧳 Inpaklijst</h2>
+    <div class="pack-progress-bar-wrap">
+      <div class="pack-progress-bar" id="packBar" style="width:0%"></div>
+    </div>
+    <p class="pack-progress-label" id="packLabel">0 van 0 items ingepakt</p>
+
+    <div class="pack-cats" id="packCats">
+      <!-- Built by JS -->
+    </div>
+
+    <button class="pack-reset-btn" onclick="resetPacking()">↺ Alles uitvinken</button>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     13. GROUP VOTING
+══════════════════════════════════════════════ -->
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">🗳️ Wat doen we zaterdag?</h2>
+    <p style="color:var(--text-muted);margin-bottom:1.5rem;font-size:.95rem;">
+      Stem op je favoriete activiteit voor zaterdag. Stemmen worden lokaal opgeslagen.
+    </p>
+    <div class="vote-list" id="voteList">
+      <!-- Built by JS -->
+    </div>
+    <button class="vote-reset-btn" onclick="resetVotes()">↺ Stemmen resetten</button>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     FOOTER
+══════════════════════════════════════════════ -->
+<footer class="footer">
+  <p><strong>Weekend Sauerland</strong> &nbsp;·&nbsp; 12–14 juni 2026</p>
+  <p style="margin-top:.4rem;opacity:.6;font-size:.8rem;">Fletcher Hotel Arnsberg · Anne-Jan, José, Rick, Corien, Thijs & Sylvan 🐕</p>
+</footer>
+
+<!-- ══════════════════════════════════════════════
+     SCRIPTS
+══════════════════════════════════════════════ -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ──────────────────────────────────────────────────
+// HELPERS
+// ──────────────────────────────────────────────────
+const TRIP_START = new Date(2026, 5, 12); // June 12
+const TRIP_END   = new Date(2026, 5, 14); // June 14
+
+function todayDate() {
+  const d = new Date();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function daysBetween(a, b) {
+  return Math.round((b - a) / (1000 * 60 * 60 * 24));
+}
+
+// ──────────────────────────────────────────────────
+// 2. LIVE STATUS BANNER
+// ──────────────────────────────────────────────────
+(function initStatusBanner() {
+  const today = todayDate();
+  const banner = document.getElementById('statusBanner');
+  const daysUntil = daysBetween(today, TRIP_START);
+  const tripDay = daysBetween(TRIP_START, today) + 1; // 1-based
+
+  if (today < TRIP_START) {
+    banner.className = 'status-banner before';
+    const plural = daysUntil === 1 ? 'dag' : 'dagen';
+    banner.textContent = `🏠 Thuis — nog ${daysUntil} ${plural} tot vertrek!`;
+  } else if (today.getTime() === TRIP_START.getTime()) {
+    banner.className = 'status-banner day1';
+    banner.textContent = '🚗 Onderweg naar Arnsberg!';
+  } else if (today.getTime() === new Date(2026, 5, 13).getTime()) {
+    banner.className = 'status-banner day2';
+    banner.textContent = '🏔️ In het Sauerland!';
+  } else if (today.getTime() === TRIP_END.getTime()) {
+    banner.className = 'status-banner day3';
+    banner.textContent = '🥐 Laatste dag — geniet van het ontbijt!';
+  } else {
+    banner.className = 'status-banner after';
+    banner.textContent = '😢 Alweer thuis... tot de volgende keer!';
+  }
+})();
+
+// ──────────────────────────────────────────────────
+// 3. CALENDAR & COUNTDOWN
+// ──────────────────────────────────────────────────
+(function initCalendar() {
+  const today = todayDate();
+  const tripDays = [12, 13, 14];
+  const year = 2026, month = 5; // June 2026 (0-indexed)
+
+  // Build calendar
+  const table = document.getElementById('calTable');
+  const thead = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  ['Ma','Di','Wo','Do','Vr','Za','Zo'].forEach(d => {
+    const th = document.createElement('th');
+    th.textContent = d;
+    headRow.appendChild(th);
+  });
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  const firstDay = new Date(year, month, 1).getDay(); // 0=Sun
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  // Adjust to Monday-first
+  const startOffset = (firstDay === 0) ? 6 : firstDay - 1;
+
+  let day = 1;
+  let row = document.createElement('tr');
+
+  // Empty cells before start
+  for (let i = 0; i < startOffset; i++) {
+    const td = document.createElement('td');
+    td.className = 'other-month';
+    row.appendChild(td);
+  }
+
+  let cellCount = startOffset;
+  while (day <= daysInMonth) {
+    if (cellCount > 0 && cellCount % 7 === 0) {
+      tbody.appendChild(row);
+      row = document.createElement('tr');
+    }
+    const td = document.createElement('td');
+    td.textContent = day;
+    const isTrip = tripDays.includes(day);
+    const isToday = (today.getFullYear() === year && today.getMonth() === month && today.getDate() === day);
+    if (isTrip && isToday) td.className = 'trip-day today-cell';
+    else if (isTrip) td.className = 'trip-day';
+    else if (isToday) td.className = 'today-cell';
+    row.appendChild(td);
+    day++;
+    cellCount++;
+  }
+  // Fill remaining cells
+  while (cellCount % 7 !== 0) {
+    const td = document.createElement('td');
+    td.className = 'other-month';
+    row.appendChild(td);
+    cellCount++;
+  }
+  tbody.appendChild(row);
+  table.appendChild(tbody);
+
+  // Countdown
+  const daysUntil = daysBetween(today, TRIP_START);
+  const daysIntoTrip = daysBetween(TRIP_START, today) + 1;
+  const numEl = document.getElementById('cdNumber');
+  const labelEl = document.getElementById('cdLabel');
+  const subEl = document.getElementById('cdSub');
+
+  if (today < TRIP_START) {
+    numEl.textContent = daysUntil;
+    labelEl.textContent = daysUntil === 1 ? 'dag tot vertrek' : 'dagen tot vertrek';
+    subEl.textContent = '→ Vrijdag 12 juni 2026';
+    numEl.style.color = 'var(--green-dark)';
+  } else if (today <= TRIP_END) {
+    numEl.textContent = 'Dag ' + daysIntoTrip;
+    labelEl.textContent = 'van het weekend!';
+    subEl.textContent = daysIntoTrip === 1 ? 'Onderweg!' : daysIntoTrip === 2 ? 'Sauerland dag!' : 'Laatste dag!';
+    numEl.style.color = 'var(--amber)';
+    numEl.style.fontSize = '2.5rem';
+  } else {
+    numEl.textContent = '🏠';
+    numEl.style.fontSize = '3rem';
+    labelEl.textContent = 'Alweer thuis...';
+    subEl.textContent = 'Tot de volgende keer!';
+  }
+})();
+
+// ──────────────────────────────────────────────────
+// 5. ACCORDION
+// ──────────────────────────────────────────────────
+function toggleAccordion(btn) {
+  const body = btn.nextElementSibling;
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  btn.classList.toggle('open', !isOpen);
+}
+
+// ──────────────────────────────────────────────────
+// 10. TIPS TABS
+// ──────────────────────────────────────────────────
+function switchTab(btn, panelId) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+// ──────────────────────────────────────────────────
+// 11. PHRASE CATEGORIES
+// ──────────────────────────────────────────────────
+function switchPhraseCat(btn, panelId) {
+  document.querySelectorAll('.phrase-cat-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.phrases-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+// ──────────────────────────────────────────────────
+// 8. ACTIVITY WHEEL
+// ──────────────────────────────────────────────────
+(function initWheel() {
+  const activities = [
+    { label: 'Wandelen', emoji: '🥾' },
+    { label: 'Möhnesee', emoji: '🏊' },
+    { label: 'Altstadt', emoji: '🏘️' },
+    { label: 'Fietsen', emoji: '🚴' },
+    { label: 'Uitslapen', emoji: '😴' },
+    { label: 'Biertje', emoji: '🍺' },
+    { label: 'Biggesee', emoji: '🚤' },
+    { label: 'Sauna', emoji: '🧖' },
+    { label: 'Geocachen', emoji: '🗺️' },
+    { label: 'Sylvan uitlaten', emoji: '🐕' },
+  ];
+
+  const colors = [
+    '#2d5016','#3d6b1f','#4a7c2a','#e8a000','#c47d00',
+    '#1d6fa4','#7b3f6e','#c05621','#0f766e','#5b21b6'
+  ];
+
+  const canvas = document.getElementById('wheelCanvas');
+  const ctx = canvas.getContext('2d');
+  const N = activities.length;
+  const sliceAngle = (2 * Math.PI) / N;
+  let currentAngle = 0;
+  let spinning = false;
+
+  function drawWheel(rotation) {
+    const W = canvas.width, H = canvas.height;
+    const cx = W / 2, cy = H / 2;
+    const R = Math.min(cx, cy) - 6;
+    ctx.clearRect(0, 0, W, H);
+
+    for (let i = 0; i < N; i++) {
+      const startA = rotation + i * sliceAngle;
+      const endA = startA + sliceAngle;
+
+      // Slice
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, R, startA, endA);
+      ctx.closePath();
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Emoji + text
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(startA + sliceAngle / 2);
+      ctx.textAlign = 'right';
+      ctx.font = 'bold 13px system-ui';
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = 'rgba(0,0,0,.4)';
+      ctx.shadowBlur = 3;
+      const text = activities[i].emoji + ' ' + activities[i].label;
+      ctx.fillText(text, R - 10, 5);
+      ctx.restore();
+    }
+
+    // Center circle
+    ctx.beginPath();
+    ctx.arc(cx, cy, 22, 0, 2 * Math.PI);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.strokeStyle = '#ccc';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Pointer triangle at top
+    ctx.beginPath();
+    ctx.moveTo(cx - 10, 2);
+    ctx.lineTo(cx + 10, 2);
+    ctx.lineTo(cx, 26);
+    ctx.closePath();
+    ctx.fillStyle = '#e8a000';
+    ctx.fill();
+  }
+
+  drawWheel(currentAngle);
+
+  window.spinWheel = function() {
+    if (spinning) return;
+    spinning = true;
+    const btn = document.getElementById('spinBtn');
+    btn.disabled = true;
+    document.getElementById('wheelResult').textContent = '';
+
+    const extraSpins = 5 + Math.random() * 5; // 5–10 full rotations
+    const extraAngle = Math.random() * 2 * Math.PI;
+    const totalRotation = extraSpins * 2 * Math.PI + extraAngle;
+    const duration = 3500; // ms
+    const startTime = performance.now();
+    const startAngle = currentAngle;
+
+    function ease(t) {
+      // Ease out cubic
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function animate(now) {
+      const elapsed = now - startTime;
+      const t = Math.min(elapsed / duration, 1);
+      currentAngle = startAngle + totalRotation * ease(t);
+      drawWheel(currentAngle);
+
+      if (t < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        spinning = false;
+        btn.disabled = false;
+
+        // Determine winner: pointer is at top (angle = -PI/2 from canvas perspective)
+        // Canvas pointer is at top center; figure out which slice is under it
+        // The pointer points downward at cy direction from the top, i.e. angle = -PI/2 (pointing up)
+        // The slice at angle theta occupies [theta, theta + sliceAngle]
+        // Normalize finalAngle to find which slice is at angle -PI/2
+        const normalized = ((( -Math.PI / 2) - currentAngle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+        const winnerIndex = Math.floor(normalized / sliceAngle) % N;
+        const winner = activities[winnerIndex];
+        document.getElementById('wheelResult').textContent =
+          winner.emoji + ' ' + winner.label + '!';
+      }
+    }
+
+    requestAnimationFrame(animate);
+  };
+})();
+
+// ──────────────────────────────────────────────────
+// 9. LEAFLET MAP
+// ──────────────────────────────────────────────────
+(function initMap() {
+  const map = L.map('map', { scrollWheelZoom: false }).setView([51.45, 7.0], 7);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>',
+    maxZoom: 18
+  }).addTo(map);
+
+  // Custom icons
+  function makeIcon(color, size) {
+    size = size || 26;
+    return L.divIcon({
+      html: `<div style="width:${size}px;height:${size}px;background:${color};border:3px solid #fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.35);"></div>`,
+      className: '',
+      iconSize: [size, size],
+      iconAnchor: [size/2, size/2]
+    });
+  }
+
+  const homeIcon    = makeIcon('#2d5016');
+  const borderIcon  = makeIcon('#e8a000');
+  const hotelIcon   = makeIcon('#e8a000', 34);
+  const attractIcon = makeIcon('#1d6fa4', 20);
+
+  // Waypoints
+  const routeCoords = [
+    [51.44, 5.47],
+    [51.52, 6.12],
+    [51.40, 8.07]
+  ];
+
+  // Draw dashed polyline
+  L.polyline(routeCoords, {
+    color: '#2d5016',
+    weight: 3,
+    dashArray: '8 6',
+    opacity: .8
+  }).addTo(map);
+
+  // Markers
+  L.marker([51.44, 5.47], { icon: homeIcon })
+    .addTo(map)
+    .bindPopup('<b>🏠 Vertrekpunt</b><br>Nederland');
+
+  L.marker([51.52, 6.12], { icon: borderIcon })
+    .addTo(map)
+    .bindPopup('<b>🇩🇪 Duitsland in!</b><br>Grensovergang');
+
+  L.marker([51.40, 8.07], { icon: hotelIcon })
+    .addTo(map)
+    .bindPopup('<b>🏨 Fletcher Arnsberg</b><br>Sauerland, NRW')
+    .openPopup();
+
+  // Attractions
+  L.marker([51.49, 8.07], { icon: attractIcon })
+    .addTo(map)
+    .bindPopup('<b>🏊 Möhnesee</b><br>ca. 15 min rijden');
+
+  L.marker([51.37, 8.00], { icon: attractIcon })
+    .addTo(map)
+    .bindPopup('<b>🚤 Sorpesee</b><br>ca. 10 min rijden');
+
+})();
+
+// ──────────────────────────────────────────────────
+// 12. PACKING LIST
+// ──────────────────────────────────────────────────
+(function initPacking() {
+  const packData = [
+    {
+      cat: '👕 Kleding',
+      items: ['T-shirts', 'Broeken', 'Trui / vest', 'Regenjas', 'Wandelschoenen', 'Slippers', 'Pyjama', 'Zwemspullen']
+    },
+    {
+      cat: '🪥 Toilettas',
+      items: ['Tandenborstel', 'Shampoo', 'Zonnebrand', 'Deodorant', 'Medicijnen']
+    },
+    {
+      cat: '📄 Documenten',
+      items: ['Paspoort / ID', 'Rijbewijs', 'Zorgpas', "Cash euro's", 'Creditcard', 'Hotel reservering']
+    },
+    {
+      cat: '🐕 Voor Sylvan',
+      items: ['Hondenbak', 'Snoepjes / brokken', 'Riem & halsband', 'Poepzakjes', 'Deken / mand', 'Speelgoed']
+    },
+    {
+      cat: '🚗 Auto',
+      items: ['Navigatie / telefoon', 'Snacks voor onderweg', 'Oplader', 'Zonnebril', 'EHBO doos']
+    },
+    {
+      cat: '🌲 Outdoor',
+      items: ['Rugzak', 'Wandelstokken', 'Kaart / GPS', 'Waterfles', 'Zonnepet']
+    }
+  ];
+
+  const STORAGE_KEY = 'sauerland-packing-v1';
+  let checked = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+
+  const container = document.getElementById('packCats');
+
+  function renderPacking() {
+    container.innerHTML = '';
+    let totalItems = 0, checkedItems = 0;
+
+    packData.forEach((cat, ci) => {
+      const div = document.createElement('div');
+      div.className = 'pack-cat';
+
+      const header = document.createElement('div');
+      header.className = 'pack-cat-header';
+      header.textContent = cat.cat;
+      div.appendChild(header);
+
+      const ul = document.createElement('ul');
+      ul.className = 'pack-items';
+
+      cat.items.forEach((item, ii) => {
+        const key = `${ci}-${ii}`;
+        const isChecked = !!checked[key];
+        totalItems++;
+        if (isChecked) checkedItems++;
+
+        const li = document.createElement('li');
+        li.className = 'pack-item' + (isChecked ? ' checked' : '');
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = isChecked;
+        cb.id = 'pack-' + key;
+        cb.addEventListener('change', function() {
+          checked[key] = this.checked;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(checked));
+          li.classList.toggle('checked', this.checked);
+          updateProgress();
+        });
+
+        const label = document.createElement('label');
+        label.htmlFor = 'pack-' + key;
+        label.textContent = item;
+
+        li.appendChild(cb);
+        li.appendChild(label);
+        ul.appendChild(li);
+      });
+
+      div.appendChild(ul);
+      container.appendChild(div);
+    });
+
+    function updateProgress() {
+      let t = 0, c = 0;
+      packData.forEach((cat, ci) => {
+        cat.items.forEach((item, ii) => {
+          t++;
+          if (checked[`${ci}-${ii}`]) c++;
+        });
+      });
+      const pct = t === 0 ? 0 : Math.round((c / t) * 100);
+      document.getElementById('packBar').style.width = pct + '%';
+      document.getElementById('packLabel').textContent = `${c} van ${t} items ingepakt`;
+    }
+
+    const pct = totalItems === 0 ? 0 : Math.round((checkedItems / totalItems) * 100);
+    document.getElementById('packBar').style.width = pct + '%';
+    document.getElementById('packLabel').textContent = `${checkedItems} van ${totalItems} items ingepakt`;
+  }
+
+  renderPacking();
+
+  window.resetPacking = function() {
+    checked = {};
+    localStorage.removeItem(STORAGE_KEY);
+    renderPacking();
+  };
+})();
+
+// ──────────────────────────────────────────────────
+// 13. GROUP VOTING
+// ──────────────────────────────────────────────────
+(function initVoting() {
+  const options = [
+    'Wandelen in de Arnsberger Wald 🥾',
+    'Zwemmen bij de Möhnesee 🏊',
+    'Altstadt Arnsberg verkennen 🏘️',
+    'Relaxen bij het hotel 🛋️',
+    'Fietsen door het Sauerland 🚴',
+    'De groep beslist 🎲'
+  ];
+
+  const STORAGE_KEY = 'sauerland-votes-v1';
+  let votes = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+  if (!votes || votes.length !== options.length) {
+    votes = new Array(options.length).fill(0);
+  }
+
+  const list = document.getElementById('voteList');
+
+  function maxVotes() {
+    return Math.max(...votes, 1);
+  }
+
+  function renderVotes() {
+    list.innerHTML = '';
+    const mv = maxVotes();
+
+    options.forEach((opt, i) => {
+      const item = document.createElement('div');
+      item.className = 'vote-item';
+
+      const label = document.createElement('div');
+      label.className = 'vote-label';
+      label.textContent = opt;
+
+      const controls = document.createElement('div');
+      controls.className = 'vote-controls';
+
+      const minusBtn = document.createElement('button');
+      minusBtn.className = 'vote-btn';
+      minusBtn.textContent = '−';
+      minusBtn.onclick = () => {
+        votes[i] = Math.max(0, votes[i] - 1);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(votes));
+        renderVotes();
+      };
+
+      const countSpan = document.createElement('span');
+      countSpan.className = 'vote-count';
+      countSpan.textContent = votes[i];
+
+      const plusBtn = document.createElement('button');
+      plusBtn.className = 'vote-btn';
+      plusBtn.textContent = '+';
+      plusBtn.style.background = 'var(--green-dark)';
+      plusBtn.style.color = '#fff';
+      plusBtn.onclick = () => {
+        votes[i]++;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(votes));
+        renderVotes();
+      };
+
+      const barWrap = document.createElement('div');
+      barWrap.className = 'vote-bar-wrap';
+      const bar = document.createElement('div');
+      bar.className = 'vote-bar';
+      bar.style.width = Math.round((votes[i] / mv) * 100) + '%';
+      barWrap.appendChild(bar);
+
+      controls.appendChild(minusBtn);
+      controls.appendChild(countSpan);
+      controls.appendChild(plusBtn);
+      controls.appendChild(barWrap);
+
+      item.appendChild(label);
+      item.appendChild(controls);
+      list.appendChild(item);
+    });
+  }
+
+  renderVotes();
+
+  window.resetVotes = function() {
+    votes = new Array(options.length).fill(0);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(votes));
+    renderVotes();
+  };
+})();
+</script>
 </body>
 </html>
