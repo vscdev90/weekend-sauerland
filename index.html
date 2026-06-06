@@ -899,6 +899,32 @@
     .vote-reset-btn:hover { border-color: var(--green-dark); color: var(--green-dark); }
 
     /* ══════════════════════════════════════════════
+       SFEER / VIDEO
+    ══════════════════════════════════════════════ */
+    .video-wrap {
+      position: relative;
+      padding-bottom: 56.25%; /* 16:9 */
+      height: 0;
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .video-wrap iframe {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      border: 0;
+    }
+
+    .video-note {
+      text-align: center;
+      font-size: .82rem;
+      color: var(--text-muted);
+      margin-top: .75rem;
+    }
+
+    /* ══════════════════════════════════════════════
        FOOTER
     ══════════════════════════════════════════════ */
     .footer {
@@ -1606,6 +1632,24 @@
       <!-- Built by JS -->
     </div>
     <button class="vote-reset-btn" onclick="resetVotes()">↺ Stemmen resetten</button>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     SFEER
+══════════════════════════════════════════════ -->
+<section class="section section--alt">
+  <div class="container">
+    <h2 class="section-title">🎵 Sfeer</h2>
+    <div class="video-wrap">
+      <iframe
+        src="https://www.youtube.com/embed/haECT-SerHk?autoplay=1&mute=1&loop=1&playlist=haECT-SerHk&rel=0"
+        allow="autoplay; encrypted-media"
+        allowfullscreen
+        title="Sauerland sfeer"
+      ></iframe>
+    </div>
+    <p class="video-note">🔇 Automatisch gedempt gestart — zet het geluid aan via de YouTube-balk.</p>
   </div>
 </section>
 
